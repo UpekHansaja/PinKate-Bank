@@ -45,10 +45,10 @@ public class DataStore {
         usersByUsername.put(user3.getUsername(), user3);
         usersByUsername.put(user4.getUsername(), user4);
         // Accounts
-        addAccount(new Account("AC-100001", Account.SAVINGS, user1.getId(), new BigDecimal("25000.00"), LocalDateTime.now()));
-        addAccount(new Account("AC-100002", Account.SAVINGS, user1.getId(), new BigDecimal("250.00"), LocalDateTime.now()));
-        addAccount(new Account("AC-100003", Account.SAVINGS, user1.getId(), new BigDecimal("400000.00"), LocalDateTime.now()));
-        addAccount(new Account("AC-100004", Account.SAVINGS, user1.getId(), new BigDecimal("100.00"), LocalDateTime.now()));
+        addAccount(new Account(IdGenerator.nextAccountNumber(), Account.SAVINGS, user1.getId(), new BigDecimal("25000.00"), LocalDateTime.now()));
+        addAccount(new Account(IdGenerator.nextAccountNumber(), Account.SAVINGS, user2.getId(), new BigDecimal("250.00"), LocalDateTime.now()));
+        addAccount(new Account(IdGenerator.nextAccountNumber(), Account.SAVINGS, user3.getId(), new BigDecimal("400000.00"), LocalDateTime.now()));
+        addAccount(new Account(IdGenerator.nextAccountNumber(), Account.SAVINGS, user4.getId(), new BigDecimal("100.00"), LocalDateTime.now()));
     }
 
     private void addAccount(Account a) {
@@ -58,11 +58,12 @@ public class DataStore {
         recordTransaction(new Transaction(
                 IdGenerator.nextTransactionId(),
                 a.getAccNo(),
-                a.getAccBalance(),
-                Transaction.DEPOSIT,
-                a.getBalance(),
+                a.getAccBalance(),  // amount
+                a.getAccBalance(),  // balance after
                 "Opening balance",
-                null));
+                Transaction.DEPOSIT,
+                a.getOpenedAt()     // account creation time
+        ));
     }
 
     public void recordTransaction(Transaction tx) {
