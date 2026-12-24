@@ -44,7 +44,7 @@ public class DataStore {
         usersByUsername.put(user2.getUsername(), user2);
         usersByUsername.put(user3.getUsername(), user3);
         usersByUsername.put(user4.getUsername(), user4);
-        // Accounts
+
         addAccount(new Account(IdGenerator.nextAccountNumber(), Account.SAVINGS, user1.getId(), new BigDecimal("25000.00"), LocalDateTime.now()));
         addAccount(new Account(IdGenerator.nextAccountNumber(), Account.SAVINGS, user2.getId(), new BigDecimal("250.00"), LocalDateTime.now()));
         addAccount(new Account(IdGenerator.nextAccountNumber(), Account.SAVINGS, user3.getId(), new BigDecimal("400000.00"), LocalDateTime.now()));
@@ -58,18 +58,18 @@ public class DataStore {
         recordTransaction(new Transaction(
                 IdGenerator.nextTransactionId(),
                 a.getAccNo(),
-                a.getAccBalance(),  // amount
-                a.getAccBalance(),  // balance after
+                a.getAccBalance(),
+                a.getAccBalance(),
                 "Opening balance",
                 Transaction.DEPOSIT,
-                a.getOpenedAt()     // account creation time
+                a.getOpenedAt()
         ));
     }
 
     public void recordTransaction(Transaction tx) {
         txByAccount
                 .computeIfAbsent(tx.getAccNo(), k -> new CopyOnWriteArrayList<>())
-                .add(0, tx); // newest first
+                .add(0, tx);
     }
 
     public User findUserByUsername(String username) {

@@ -10,7 +10,6 @@ import lk.jiat.wcd.util.PasswordUtil;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 
 public class BankService {
@@ -31,7 +30,6 @@ public class BankService {
         }
 
         return user;
-
     }
 
     //    user's account
@@ -65,7 +63,6 @@ public class BankService {
                 Transaction.DEPOSIT,
                 LocalDateTime.now()
         ));
-
     }
 
     public void withdraw(String accNo, BigDecimal amount, String remark) throws ServiceException {
@@ -92,7 +89,6 @@ public class BankService {
                 Transaction.WITHDRAW,
                 LocalDateTime.now()
         ));
-
     }
 
     public void transfer(Transfer transfer, User currentUser) throws ServiceException {
@@ -103,20 +99,66 @@ public class BankService {
 
         BigDecimal amount = transfer.getAmount();
 
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ServiceException("Transfer amount must be greater than zero..!");
+        }
+
         String fromAccount = transfer.getFromAccNo();
+        String toAccount = transfer.getToAccNo();
 
-        Account account = store.findAccount(fromAccount);
+        if (fromAccount == null || fromAccount.isBlank()
+                || toAccount == null || toAccount.isBlank()) {
+            throw new ServiceException("Source and destination accounts are required..!");
+        }
 
-        if (account == null) {
+        if (fromAccount.equals(toAccount)) {
+            throw new ServiceException("Cannot transfer to the same account..!");
+        }
+
+        Account from = store.findAccount(fromAccount);
+        if (from == null) {
             throw new ServiceException("No Account found..!");
         }
 
-        if (account.getAccBalance().compareTo(amount) < 0) {
-            throw new ServiceException("Insufficient account balance..! Available balance: "
-                    + account.getAccBalance());
+        if (currentUser == null || !from.getUserId().equals(currentUser.getId())) {
+            throw new ServiceException("You do not own the source account..!");
         }
 
+        if (from.getAccBalance().compareTo(amount) < 0) {
+            throw new ServiceException("Insufficient account balance..! Available balance: "
+                    + from.getAccBalance());
+        }
 
+        Account to = store.findAccount(toAccount);
+        if (to == null) {
+            throw new ServiceException("Destination account not found..!");
+        }
+
+        from.setAccBalance(from.getAccBalance().subtract(amount));
+        to.setAccBalance(to.getAccBalance().add(amount));
+
+        String baseRemark = (transfer.getRemark() == null || transfer.getRemark().isBlank())
+                ? null
+                : transfer.getRemark().trim();
+
+        store.recordTransaction(new Transaction(
+                IdGenerator.nextTransactionId(),
+                from.getAccNo(),
+                amount,
+                from.getAccBalance(),
+                baseRemark != null ? baseRemark : "Transfer to " + to.getAccNo(),
+                Transaction.TRANSFER,
+                LocalDateTime.now()
+        ));
+
+        store.recordTransaction(new Transaction(
+                IdGenerator.nextTransactionId(),
+                to.getAccNo(),
+                amount,
+                to.getAccBalance(),
+                baseRemark != null ? baseRemark : "Transfer from " + from.getAccNo(),
+                Transaction.TRANSFER,
+                LocalDateTime.now()
+        ));
     }
-
 }
